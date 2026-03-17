@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Qfit.ai</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --black: #000; --gray1: #111; --gray2: #333; --gray3: #666; --gray4: #999;
+    --gray5: #ccc; --gray6: #e8e8e8; --gray7: #f5f5f5; --white: #fff;
+    --green: #00c37a; --green-light: #e8f9f2;
+    --red: #ff3b30; --red-light: #fff0ef;
+    --radius: 16px; --radius-sm: 10px; --radius-xs: 8px;
+  }
+  html, body { height: 100%; background: #fff; color: #000; font-family: 'Inter', -apple-system, sans-serif; font-size: 16px; line-height: 1.5; overflow: hidden; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 430px; margin: 0 auto; background: #fff; overflow: hidden; }
+  .status-bar { height: env(safe-area-inset-top, 44px); background: #fff; flex-shrink: 0; min-height: 20px; }
+
+  .top-nav { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px 10px; background: #fff; flex-shrink: 0; border-bottom: 1px solid var(--gray6); }
+  .app-logo { font-size: 20px; font-weight: 700; color: #000; letter-spacing: -0.5px; }
+  .app-logo span { color: var(--green); }
+  .nav-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--gray7); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--gray2); cursor: pointer; border: 1px solid var(--gray6); }
+
+  .screen { display: none; flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 84px; }
+  .screen.active { display: block; }
+
+  .tab-bar { display: flex; background: #fff; border-top: 1px solid var(--gray6); padding-bottom: env(safe-area-inset-bottom, 8px); flex-shrink: 0; }
+  .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 0 6px; cursor: pointer; border: none; background: transparent; color: var(--gray4); font-family: 'Inter', sans-serif; transition: color 0.15s; }
+  .tab-item.active { color: #000; }
+  .tab-item svg { margin-bottom: 3px; }
+  .tab-label { font-size: 10px; font-weight: 500; }
+
+  /* ── SHARED ── */
+  .pad { padding: 20px; }
+  .screen-title { font-size: 26px; font-weight: 700; letter-spacing: -0.6px; }
+  .screen-sub { font-size: 14px; color: var(--gray3); margin-top: 3px; }
+  .section-label { font-size: 12px; font-weight: 600; color: var(--gray3); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 10px; }
+  .btn-black { display: block; width: 100%; padding: 15px; background: #000; color: #fff; border: none; border-radius: var(--radius-sm); font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; text-align: center; }
+  .btn-black:active { opacity: 0.8; }
+  .btn-gray { display: block; width: 100%; padding: 14px; background: var(--gray7); color: #000; border: none; border-radius: var(--radius-sm); font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; text-align: center; margin-top: 8px; }
+
+  /* ══ HOME ══ */
+  .greeting-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .greeting-hi { font-size: 13px; color: var(--gray3); }
+  .greeting-name { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+  .streak-pill { display: flex; align-items: center; gap: 5px; background: #000; color: #fff; padding: 7px 13px; border-radius: 100px; font-size: 13px; font-weight: 600; }
+
+  /* Calendar */
+  .cal-card { background: #fff; border: 1px solid var(--gray6); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  .cal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .cal-month-txt { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+  .cal-arrows { display: flex; gap: 6px; }
+  .cal-arr { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--gray6); background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; color: var(--gray2); }
+  .cal-arr:active { background: var(--gray7); }
+  .cal-wds { display: grid; grid-template-columns: repeat(7,1fr); margin-bottom: 4px; }
+  .cal-wd { text-align: center; font-size: 11px; font-weight: 600; color: var(--gray4); padding: 3px 0; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 1px; }
+  .cal-cell { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; position: relative; }
+  .cal-num { font-size: 13px; font-weight: 500; color: var(--gray2); line-height: 1; }
+  .cal-cell.today .cal-num { background: #000; color: #fff; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .cal-cell.empty .cal-num { color: transparent; }
+  .cal-dot { width: 4px; height: 4px; border-radius: 50%; margin-top: 2px; }
+  .cal-cell.wd .cal-dot { background: var(--green); }
+  .cal-cell.ms .cal-dot { background: var(--red); }
+  .cal-cell.rs .cal-dot { background: var(--gray5); }
+
+  /* Legend */
+  .cal-legend { display: flex; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gray7); }
+  .leg-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--gray3); }
+  .leg-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+  /* Stat pills */
+  .stat-pills { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 14px; }
+  .stat-pill { background: var(--gray7); border-radius: var(--radius-sm); padding: 12px; text-align: center; }
+  .stat-pill-val { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; }
+  .stat-pill-val.g { color: var(--green); }
+  .stat-pill-lbl { font-size: 11px; color: var(--gray3); margin-top: 3px; font-weight: 500; }
+
+  /* Today card */
+  .today-card { background: #000; border-radius: var(--radius); padding: 20px; margin-bottom: 14px; color: #fff; position: relative; overflow: hidden; }
+  .today-tag { font-size: 11px; font-weight: 600; color: rgba(255,255,255,.45); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .today-title { font-size: 19px; font-weight: 700; letter-spacing: -.3px; margin-bottom: 3px; }
+  .today-meta { font-size: 13px; color: rgba(255,255,255,.55); margin-bottom: 16px; }
+  .today-btn { display: inline-flex; align-items: center; gap: 7px; background: #fff; color: #000; padding: 9px 18px; border-radius: 100px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; font-family: 'Inter', sans-serif; }
+  .today-btn:active { opacity: .85; }
+  .deco { position: absolute; border: 1px solid rgba(255,255,255,.06); border-radius: 50%; }
+
+  /* Body stat cards */
+  .bstat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .bstat { background: var(--gray7); border-radius: var(--radius-sm); padding: 14px; }
+  .bstat-lbl { font-size: 12px; color: var(--gray3); font-weight: 500; margin-bottom: 6px; }
+  .bstat-val { font-size: 24px; font-weight: 700; letter-spacing: -0.6px; line-height: 1; }
+  .bstat-unit { font-size: 13px; font-weight: 400; color: var(--gray3); }
+  .bstat-chg { font-size: 12px; font-weight: 600; margin-top: 5px; }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+
+  /* ══ SCAN ══ */
+  .upload-box { border: 1.5px dashed var(--gray5); border-radius: var(--radius); padding: 36px 20px; text-align: center; cursor: pointer; background: var(--gray7); margin-bottom: 18px; position: relative; overflow: hidden; }
+  .upload-box:active { background: var(--gray6); }
+  .upload-box.filled { padding: 0; border-style: solid; border-color: var(--gray6); }
+  .upload-icon-bg { width: 56px; height: 56px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+  .upload-main { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .upload-sub { font-size: 13px; color: var(--gray3); }
+  #prev-img { display: none; width: 100%; border-radius: var(--radius); object-fit: cover; max-height: 280px; }
+
+  .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .f-group { display: flex; flex-direction: column; gap: 5px; }
+  .f-lbl { font-size: 11px; font-weight: 700; color: var(--gray3); text-transform: uppercase; letter-spacing: .05em; }
+  .f-inp, .f-sel { background: var(--gray7); border: 1px solid transparent; border-radius: var(--radius-xs); padding: 12px 13px; font-size: 15px; font-family: 'Inter', sans-serif; color: #000; outline: none; transition: border-color .15s; appearance: none; -webkit-appearance: none; }
+  .f-inp:focus, .f-sel:focus { border-color: #000; background: #fff; }
+  .f-inp::placeholder { color: var(--gray4); }
+
+  .loading-box { display: none; text-align: center; padding: 48px 0; }
+  .loading-box.on { display: block; }
+  .spin { width: 38px; height: 38px; border: 2.5px solid var(--gray6); border-top-color: #000; border-radius: 50%; animation: spin .75s linear infinite; margin: 0 auto 14px; }
+  .loading-t { font-size: 15px; font-weight: 600; } .loading-s { font-size: 13px; color: var(--gray3); margin-top: 3px; }
+
+  .results-box { display: none; }
+  .results-box.on { display: block; animation: fadeUp .4s ease; }
+
+  .score-hero { background: #000; border-radius: var(--radius); padding: 22px; text-align: center; color: #fff; margin-bottom: 10px; }
+  .score-ring { position: relative; width: 96px; height: 96px; margin: 0 auto 12px; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+  .score-big { font-size: 26px; font-weight: 700; line-height: 1; }
+  .score-sm { font-size: 10px; color: rgba(255,255,255,.4); }
+  .score-type { font-size: 17px; font-weight: 700; letter-spacing: -.3px; margin-bottom: 4px; }
+  .score-desc { font-size: 13px; color: rgba(255,255,255,.55); line-height: 1.5; }
+
+  .metrics-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 10px; }
+  .met-box { background: var(--gray7); border-radius: var(--radius-xs); padding: 13px 8px; text-align: center; }
+  .met-val { font-size: 19px; font-weight: 700; letter-spacing: -.4px; }
+  .met-lbl { font-size: 11px; color: var(--gray3); margin-top: 3px; font-weight: 500; }
+
+  .obs-card { background: var(--gray7); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; }
+  .obs-ttl { font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+  .obs-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 9px; font-size: 14px; color: var(--gray2); line-height: 1.5; }
+  .obs-chk { width: 18px; height: 18px; background: var(--green-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; font-size: 10px; color: var(--green); font-weight: 700; }
+  .disclaim { background: var(--gray7); border-radius: var(--radius-xs); padding: 12px 13px; font-size: 12px; color: var(--gray3); line-height: 1.6; margin-bottom: 16px; }
+
+  /* ══ WORKOUT ══ */
+  .chip-row { display: flex; gap: 7px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 2px; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip { flex-shrink: 0; padding: 7px 15px; border-radius: 100px; border: 1.5px solid var(--gray6); background: transparent; font-size: 14px; font-weight: 500; color: var(--gray2); cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; }
+  .chip.on { background: #000; color: #fff; border-color: #000; }
+
+  .week-hdr { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 8px; }
+  .week-ttl { font-size: 15px; font-weight: 700; }
+  .week-sub { font-size: 12px; color: var(--gray3); }
+  .week-block { background: var(--gray7); border-radius: var(--radius); padding: 0 16px; margin-bottom: 14px; }
+
+  .day-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid rgba(0,0,0,.04); cursor: pointer; }
+  .day-row:last-child { border-bottom: none; }
+  .day-row:active { opacity: .6; }
+  .day-circ { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .dc-done { background: var(--green-light); color: var(--green); }
+  .dc-today { background: #000; color: #fff; }
+  .dc-rest { background: #fff; color: var(--gray4); border: 1px solid var(--gray6); font-size: 16px; }
+  .dc-future { background: #fff; color: var(--gray4); border: 1px solid var(--gray6); }
+  .day-info { flex: 1; min-width: 0; }
+  .day-ttl { font-size: 15px; font-weight: 600; }
+  .day-mt { font-size: 13px; color: var(--gray3); margin-top: 2px; }
+  .day-badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 100px; flex-shrink: 0; }
+  .db-done { background: var(--green-light); color: var(--green); }
+  .db-today { background: #000; color: #fff; }
+  .db-rest { background: #fff; color: var(--gray4); border: 1px solid var(--gray6); }
+  .db-future { background: #fff; color: var(--gray4); border: 1px solid var(--gray6); }
+
+  /* Sheet */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 300; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .overlay.open { opacity: 1; pointer-events: all; }
+  .sheet { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%) translateY(100%); width: 100%; max-width: 430px; background: #fff; border-radius: 20px 20px 0 0; padding: 12px 20px; max-height: 88vh; overflow-y: auto; z-index: 301; transition: transform .3s cubic-bezier(.32,.72,0,1); padding-bottom: max(env(safe-area-inset-bottom,16px), 16px); }
+  .overlay.open .sheet { transform: translateX(-50%) translateY(0); }
+  .sheet-handle { width: 36px; height: 4px; background: var(--gray5); border-radius: 2px; margin: 0 auto 16px; }
+  .sheet-ttl { font-size: 20px; font-weight: 700; letter-spacing: -.4px; }
+  .sheet-mt { font-size: 13px; color: var(--gray3); margin-top: 3px; margin-bottom: 18px; }
+  .ex-row { display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--gray7); align-items: center; }
+  .ex-row:last-of-type { border-bottom: none; }
+  .ex-circ { width: 30px; height: 30px; border-radius: 50%; background: var(--gray7); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--gray2); flex-shrink: 0; }
+  .ex-nm { font-size: 15px; font-weight: 600; }
+  .ex-mt { font-size: 13px; color: var(--gray3); margin-top: 2px; }
+  .ex-sets { margin-left: auto; text-align: right; flex-shrink: 0; }
+  .ex-snum { font-size: 15px; font-weight: 700; }
+  .ex-slbl { font-size: 11px; color: var(--gray3); }
+  .sheet-go { width: 100%; padding: 15px; background: #000; color: #fff; border: none; border-radius: var(--radius-sm); font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 16px; }
+
+  /* ══ PROGRESS ══ */
+  .chart-card { background: var(--gray7); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .chart-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .chart-big { font-size: 30px; font-weight: 700; letter-spacing: -1px; }
+  .chart-chg { font-size: 13px; color: var(--green); font-weight: 600; margin-top: 3px; }
+  .chart-tabs { display: flex; gap: 5px; }
+  .ctab { padding: 5px 11px; border-radius: 100px; font-size: 12px; font-weight: 600; border: 1.5px solid var(--gray5); background: transparent; color: var(--gray3); cursor: pointer; font-family: 'Inter', sans-serif; }
+  .ctab.on { background: #000; color: #fff; border-color: #000; }
+  .chart-wrap { height: 110px; position: relative; }
+  .chart-xlbls { display: flex; justify-content: space-between; font-size: 11px; color: var(--gray4); margin-top: 5px; }
+
+  .prog-bar-card { background: var(--gray7); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .pb-hdr { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .pb-bg { height: 7px; background: var(--gray6); border-radius: 100px; overflow: hidden; }
+  .pb-fill { height: 100%; background: #000; border-radius: 100px; transition: width 1s ease; }
+  .pb-sub { font-size: 12px; color: var(--gray3); margin-top: 8px; }
+
+  .bm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .bm { background: var(--gray7); border-radius: var(--radius-sm); padding: 14px; }
+  .bm-lbl { font-size: 12px; color: var(--gray3); font-weight: 500; margin-bottom: 7px; }
+  .bm-val { font-size: 22px; font-weight: 700; letter-spacing: -.5px; line-height: 1; }
+  .bm-unit { font-size: 13px; font-weight: 400; color: var(--gray3); }
+  .bm-chg { font-size: 12px; font-weight: 600; margin-top: 5px; }
+
+  .ci-block { background: var(--gray7); border-radius: var(--radius); padding: 0 16px; }
+  .ci-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid rgba(0,0,0,.05); }
+  .ci-row:last-child { border-bottom: none; }
+  .ci-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  .ci-dot.base { background: var(--gray5); }
+  .ci-left { flex: 1; }
+  .ci-wk { font-size: 14px; font-weight: 600; }
+  .ci-dt { font-size: 12px; color: var(--gray3); margin-top: 1px; }
+  .ci-right { text-align: right; }
+  .ci-wt { font-size: 16px; font-weight: 700; }
+  .ci-dl { font-size: 12px; font-weight: 600; margin-top: 2px; }
+
+  /* ══ PROFILE ══ */
+  .av-row { display: flex; align-items: center; gap: 14px; background: var(--gray7); border-radius: var(--radius); padding: 18px; margin-bottom: 20px; }
+  .big-av { width: 60px; height: 60px; border-radius: 50%; background: #000; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .av-name { font-size: 19px; font-weight: 700; letter-spacing: -.3px; }
+  .av-plan { font-size: 13px; color: var(--gray3); margin-top: 2px; }
+  .set-block { background: var(--gray7); border-radius: var(--radius); padding: 0 16px; margin-bottom: 20px; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid rgba(0,0,0,.05); }
+  .set-row:last-child { border-bottom: none; }
+  .set-lbl { font-size: 15px; font-weight: 500; }
+  .set-val { font-size: 14px; color: var(--gray3); }
+  .sub-card { background: #000; border-radius: var(--radius); padding: 20px; color: #fff; margin-bottom: 20px; }
+  .sub-tag { font-size: 11px; font-weight: 600; color: rgba(255,255,255,.4); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .sub-price { font-size: 26px; font-weight: 700; margin-bottom: 3px; }
+  .sub-price span { font-size: 14px; font-weight: 400; opacity: .5; }
+  .sub-renew { font-size: 13px; color: rgba(255,255,255,.4); }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="status-bar"></div>
+
+  <!-- NAV -->
+  <div class="top-nav">
+    <div class="app-logo">Q<span>fit</span>.ai</div>
+    <div class="nav-avatar" onclick="go('profile')">AJ</div>
+  </div>
+
+  <!-- ═══ HOME ═══ -->
+  <div class="screen active" id="screen-home">
+    <div class="pad">
+      <div class="greeting-row">
+        <div><div class="greeting-hi">Good morning,</div><div class="greeting-name">Alex 👋</div></div>
+        <div class="streak-pill">🔥 7 days</div>
+      </div>
+
+      <!-- CALENDAR -->
+      <div class="cal-card">
+        <div class="cal-top">
+          <div class="cal-month-txt" id="cal-lbl">March 2026</div>
+          <div class="cal-arrows">
+            <div class="cal-arr" onclick="moveMonth(-1)">‹</div>
+            <div class="cal-arr" onclick="moveMonth(1)">›</div>
+          </div>
+        </div>
+        <div class="cal-wds">
+          <div class="cal-wd">Su</div><div class="cal-wd">Mo</div><div class="cal-wd">Tu</div>
+          <div class="cal-wd">We</div><div class="cal-wd">Th</div><div class="cal-wd">Fr</div><div class="cal-wd">Sa</div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-legend">
+          <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>Workout done</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div>Missed</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--gray5)"></div>Rest day</div>
+        </div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="stat-pills">
+        <div class="stat-pill"><div class="stat-pill-val g">9</div><div class="stat-pill-lbl">Workouts</div></div>
+        <div class="stat-pill"><div class="stat-pill-val">40%</div><div class="stat-pill-lbl">Complete</div></div>
+        <div class="stat-pill"><div class="stat-pill-val g">−2.4</div><div class="stat-pill-lbl">kg lost</div></div>
+      </div>
+
+      <!-- Today card -->
+      <div class="today-card">
+        <div class="deco" style="width:110px;height:110px;right:-22px;top:-22px;"></div>
+        <div class="deco" style="width:80px;height:80px;right:28px;bottom:-30px;"></div>
+        <div class="today-tag">Today · Day 13</div>
+        <div class="today-title">Lower Body Burn</div>
+        <div class="today-meta">40 min · Legs & Glutes · 4 exercises</div>
+        <button class="today-btn" onclick="openTodaySheet()">
+          <svg width="13" height="13" fill="#000" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+          Start workout
+        </button>
+      </div>
+
+      <!-- Body stats -->
+      <div class="section-label">Body stats</div>
+      <div class="bstat-grid">
+        <div class="bstat"><div class="bstat-lbl">Weight</div><div class="bstat-val">78<span class="bstat-unit">.1 kg</span></div><div class="bstat-chg pos">↓ 2.4 kg from start</div></div>
+        <div class="bstat"><div class="bstat-lbl">Body fat</div><div class="bstat-val">20<span class="bstat-unit">.9%</span></div><div class="bstat-chg pos">↓ 1.2% from start</div></div>
+        <div class="bstat"><div class="bstat-lbl">BMI</div><div class="bstat-val">22<span class="bstat-unit">.8</span></div><div class="bstat-chg" style="color:var(--gray3)">Healthy range</div></div>
+        <div class="bstat"><div class="bstat-lbl">Health score</div><div class="bstat-val">74<span class="bstat-unit">/100</span></div><div class="bstat-chg pos">↑ 3 pts this week</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SCAN ═══ -->
+  <div class="screen" id="screen-scan">
+    <div class="pad">
+      <div class="screen-title">Body scan</div>
+      <div class="screen-sub" style="margin-bottom:20px">Get your BMI, body fat & health score</div>
+
+      <div id="scan-inputs">
+        <div class="upload-box" id="ubox" onclick="document.getElementById('finp').click()">
+          <div class="upload-icon-bg"><svg width="22" height="22" fill="none" stroke="#000" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg></div>
+          <div class="upload-main">Upload a photo</div>
+          <div class="upload-sub">Full-body works best</div>
+          <input type="file" id="finp" accept="image/*" style="display:none" onchange="handleImg(event)">
+          <img id="prev-img" alt="preview">
+        </div>
+        <div class="form-2col">
+          <div class="f-group"><div class="f-lbl">Age</div><input type="number" class="f-inp" id="f-age" placeholder="28" inputmode="numeric"></div>
+          <div class="f-group"><div class="f-lbl">Gender</div><select class="f-sel" id="f-gen"><option value="">Select</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
+          <div class="f-group"><div class="f-lbl">Height (cm)</div><input type="number" class="f-inp" id="f-ht" placeholder="175" inputmode="numeric"></div>
+          <div class="f-group"><div class="f-lbl">Weight (kg)</div><input type="number" class="f-inp" id="f-wt" placeholder="75" inputmode="numeric"></div>
+        </div>
+        <button class="btn-black" onclick="runScan()">Analyse my body →</button>
+      </div>
+
+      <div class="loading-box" id="scan-load"><div class="spin"></div><div class="loading-t">Analysing your body...</div><div class="loading-s">AI is processing your scan</div></div>
+
+      <div class="results-box" id="scan-res">
+        <div class="score-hero">
+          <div class="score-ring">
+            <svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="8"/><circle id="res-arc" cx="48" cy="48" r="40" fill="none" stroke="#fff" stroke-width="8" stroke-dasharray="251" stroke-dashoffset="251" stroke-linecap="round" style="transition:stroke-dashoffset 1.4s cubic-bezier(.4,0,.2,1)"/></svg>
+            <div class="score-center"><div class="score-big" id="r-score">—</div><div class="score-sm">/ 100</div></div>
+          </div>
+          <div class="score-type" id="r-type">—</div>
+          <div class="score-desc" id="r-desc">—</div>
+        </div>
+        <div class="metrics-3">
+          <div class="met-box"><div class="met-val" id="r-bmi">—</div><div class="met-lbl">BMI</div></div>
+          <div class="met-box"><div class="met-val" id="r-bf">—</div><div class="met-lbl">Body fat</div></div>
+          <div class="met-box"><div class="met-val" id="r-st">—</div><div class="met-lbl">Status</div></div>
+        </div>
+        <div class="obs-card"><div class="obs-ttl">Key observations</div><div id="obs-list"></div></div>
+        <div class="disclaim">⚠ AI estimate only. Not a medical assessment. Consult a healthcare professional before starting any new fitness programme.</div>
+        <button class="btn-black" onclick="go('workout')">Build my 30-day plan →</button>
+        <button class="btn-gray" onclick="resetScan()">Scan again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ WORKOUT ═══ -->
+  <div class="screen" id="screen-workout">
+    <div class="pad">
+      <div class="screen-title">Your plan</div>
+      <div class="screen-sub" style="margin-bottom:16px">30-day personalised programme</div>
+      <div class="chip-row">
+        <button class="chip on" onclick="setChip(this)">Lose Weight</button>
+        <button class="chip" onclick="setChip(this)">Build Muscle</button>
+        <button class="chip" onclick="setChip(this)">Get Fit</button>
+        <button class="chip" onclick="setChip(this)">Stay Active</button>
+      </div>
+      <div id="wk-list"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PROGRESS ═══ -->
+  <div class="screen" id="screen-progress">
+    <div class="pad">
+      <div class="screen-title">Progress</div>
+      <div class="screen-sub" style="margin-bottom:18px">Day 13 of 30 · On track 🎯</div>
+
+      <div class="chart-card">
+        <div class="chart-top">
+          <div><div class="chart-big" id="c-main">78.1 kg</div><div class="chart-chg" id="c-chg">↓ 2.4 kg since start</div></div>
+          <div class="chart-tabs">
+            <button class="ctab on" onclick="swChart(this,'weight')">Weight</button>
+            <button class="ctab" onclick="swChart(this,'bf')">Body fat</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="pchart"></canvas></div>
+        <div class="chart-xlbls"><span>Mar 5</span><span>Mar 8</span><span>Mar 11</span><span>Mar 14</span><span>Mar 17</span></div>
+      </div>
+
+      <div class="prog-bar-card">
+        <div class="pb-hdr"><span>Plan progress</span><span>40%</span></div>
+        <div class="pb-bg"><div class="pb-fill" id="pb" style="width:0%"></div></div>
+        <div class="pb-sub">9 of 22 workouts complete · 7-day streak 🔥</div>
+      </div>
+
+      <div class="section-label">Body metrics</div>
+      <div class="bm-grid">
+        <div class="bm"><div class="bm-lbl">Weight</div><div class="bm-val">78<span class="bm-unit">.1 kg</span></div><div class="bm-chg pos">↓ 2.4 kg</div></div>
+        <div class="bm"><div class="bm-lbl">Body fat</div><div class="bm-val">20<span class="bm-unit">.9%</span></div><div class="bm-chg pos">↓ 1.2%</div></div>
+        <div class="bm"><div class="bm-lbl">BMI</div><div class="bm-val">22<span class="bm-unit">.8</span></div><div class="bm-chg" style="color:var(--gray3)">Healthy</div></div>
+        <div class="bm"><div class="bm-lbl">Health score</div><div class="bm-val">74<span class="bm-unit">/100</span></div><div class="bm-chg pos">↑ 3 pts</div></div>
+      </div>
+
+      <div class="section-label">Check-ins</div>
+      <div class="ci-block">
+        <div class="ci-row"><div class="ci-dot"></div><div class="ci-left"><div class="ci-wk">Week 2</div><div class="ci-dt">Mar 12, 2026</div></div><div class="ci-right"><div class="ci-wt">78.1 kg</div><div class="ci-dl pos">↓ 1.1 kg</div></div></div>
+        <div class="ci-row"><div class="ci-dot"></div><div class="ci-left"><div class="ci-wk">Week 1</div><div class="ci-dt">Mar 5, 2026</div></div><div class="ci-right"><div class="ci-wt">79.2 kg</div><div class="ci-dl pos">↓ 1.3 kg</div></div></div>
+        <div class="ci-row"><div class="ci-dot base"></div><div class="ci-left"><div class="ci-wk">Start</div><div class="ci-dt">Mar 5, 2026</div></div><div class="ci-right"><div class="ci-wt">80.5 kg</div><div class="ci-dl" style="color:var(--gray3)">Baseline</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PROFILE ═══ -->
+  <div class="screen" id="screen-profile">
+    <div class="pad">
+      <div class="screen-title" style="margin-bottom:16px">Profile</div>
+      <div class="av-row"><div class="big-av">AJ</div><div><div class="av-name">Alex Johnson</div><div class="av-plan">Pro Plan · Day 13 of 30</div></div></div>
+      <div class="section-label">My stats</div>
+      <div class="set-block" style="margin-bottom:20px">
+        <div class="set-row"><div class="set-lbl">Age</div><div class="set-val">28</div></div>
+        <div class="set-row"><div class="set-lbl">Height</div><div class="set-val">175 cm</div></div>
+        <div class="set-row"><div class="set-lbl">Starting weight</div><div class="set-val">80.5 kg</div></div>
+        <div class="set-row"><div class="set-lbl">Goal</div><div class="set-val">Lose weight</div></div>
+        <div class="set-row"><div class="set-lbl">Fitness level</div><div class="set-val">Intermediate</div></div>
+      </div>
+      <div class="section-label">Settings</div>
+      <div class="set-block" style="margin-bottom:20px">
+        <div class="set-row"><div class="set-lbl">Notifications</div><div class="set-val">On ›</div></div>
+        <div class="set-row"><div class="set-lbl">Units</div><div class="set-val">Metric ›</div></div>
+        <div class="set-row"><div class="set-lbl">Workout reminders</div><div class="set-val">8:00 AM ›</div></div>
+      </div>
+      <div class="section-label">Subscription</div>
+      <div class="sub-card">
+        <div class="sub-tag">Pro Plan</div>
+        <div class="sub-price">€9<span> / month</span></div>
+        <div class="sub-renew">Renews Apr 5, 2026</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-item active" id="tab-home" onclick="go('home')">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+      <span class="tab-label">Home</span>
+    </button>
+    <button class="tab-item" id="tab-scan" onclick="go('scan')">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      <span class="tab-label">Scan</span>
+    </button>
+    <button class="tab-item" id="tab-workout" onclick="go('workout')">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 4v16M18 4v16M2 12h4M18 12h4M6 8h12M6 16h12"/></svg>
+      <span class="tab-label">Workout</span>
+    </button>
+    <button class="tab-item" id="tab-progress" onclick="go('progress')">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+      <span class="tab-label">Progress</span>
+    </button>
+    <button class="tab-item" id="tab-profile" onclick="go('profile')">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span class="tab-label">Profile</span>
+    </button>
+  </div>
+</div>
+
+<!-- EXERCISE SHEET -->
+<div class="overlay" id="overlay" onclick="closeOverlay(event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-ttl" id="sh-title"></div>
+    <div class="sheet-mt" id="sh-meta"></div>
+    <div id="sh-exs"></div>
+    <button class="sheet-go">Start workout</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// NAV
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  const tab = document.getElementById('tab-'+id);
+  if (tab) tab.classList.add('active');
+  if (id === 'workout') buildWorkout();
+  if (id === 'progress') { drawChart('weight'); setTimeout(() => document.getElementById('pb').style.width = '40%', 200); }
+  document.getElementById('screen-'+id).scrollTop = 0;
+}
+
+// CALENDAR
+const LOG = {
+  '2026-3-5':'wd','2026-3-6':'rs','2026-3-7':'wd','2026-3-8':'wd',
+  '2026-3-9':'rs','2026-3-10':'wd','2026-3-11':'wd','2026-3-12':'ms',
+  '2026-3-13':'wd','2026-3-14':'wd','2026-3-15':'rs','2026-3-16':'wd'
+};
+let cY=2026, cM=2;
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function moveMonth(d){ cM+=d; if(cM>11){cM=0;cY++;} if(cM<0){cM=11;cY--;} buildCal(); }
+
+function buildCal(){
+  document.getElementById('cal-lbl').textContent = MONTHS[cM]+' '+cY;
+  const first = new Date(cY,cM,1).getDay();
+  const days = new Date(cY,cM+1,0).getDate();
+  const today = new Date(2026,2,17);
+  let h = '';
+  for(let i=0;i<first;i++) h+=`<div class="cal-cell empty"><div class="cal-num"></div></div>`;
+  for(let d=1;d<=days;d++){
+    const isToday = cY===2026&&cM===2&&d===17;
+    const isFuture = new Date(cY,cM,d)>today;
+    const key = `${cY}-${cM+1}-${d}`;
+    const s = LOG[key];
+    let cls = 'cal-cell';
+    if(isToday) cls+=' today';
+    if(s==='wd'&&!isToday) cls+=' wd';
+    if(s==='ms') cls+=' ms';
+    if(s==='rs') cls+=' rs';
+    const dot = (!isFuture&&!isToday&&s) ? `<div class="cal-dot"></div>` : '';
+    h+=`<div class="${cls}"><div class="cal-num">${d}</div>${dot}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = h;
+}
+buildCal();
+
+// SCAN
+function handleImg(e){
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const img=document.getElementById('prev-img');
+    img.src=ev.target.result; img.style.display='block';
+    const b=document.getElementById('ubox'); b.classList.add('filled');
+    b.querySelector('.upload-icon-bg').style.display='none';
+    b.querySelector('.upload-main').style.display='none';
+    b.querySelector('.upload-sub').style.display='none';
+  };
+  r.readAsDataURL(f);
+}
+
+function runScan(){
+  document.getElementById('scan-inputs').style.display='none';
+  document.getElementById('scan-load').classList.add('on');
+  setTimeout(()=>{
+    const wt=parseFloat(document.getElementById('f-wt').value)||75;
+    const ht=parseFloat(document.getElementById('f-ht').value)||175;
+    const gn=document.getElementById('f-gen').value||'male';
+    const bmi=(wt/Math.pow(ht/100,2)).toFixed(1);
+    const bf=gn==='female'?24.5:18.2;
+    const sc=74;
+    document.getElementById('scan-load').classList.remove('on');
+    document.getElementById('scan-res').classList.add('on');
+    document.getElementById('r-score').textContent=sc;
+    document.getElementById('r-type').textContent='Mesomorph · Good foundation';
+    document.getElementById('r-desc').textContent=`Solid muscle base with moderate body fat. Great starting point for transformation.`;
+    document.getElementById('r-bmi').textContent=bmi;
+    document.getElementById('r-bf').textContent=bf+'%';
+    const st=bmi<18.5?'Under':bmi<25?'Healthy':bmi<30?'Overweight':'Obese';
+    document.getElementById('r-st').textContent=st;
+    const obs=['Good muscle definition across upper body','Core strength is moderate — targeted training recommended','Posture is well-balanced with minor shoulder asymmetry'];
+    document.getElementById('obs-list').innerHTML=obs.map(o=>`<div class="obs-row"><div class="obs-chk">✓</div><div>${o}</div></div>`).join('');
+    const circ=2*Math.PI*40;
+    setTimeout(()=>{ document.getElementById('res-arc').style.strokeDashoffset=circ-(sc/100)*circ; },100);
+  },2100);
+}
+
+function resetScan(){
+  document.getElementById('scan-res').classList.remove('on');
+  document.getElementById('scan-inputs').style.display='block';
+  document.getElementById('prev-img').style.display='none';
+  const b=document.getElementById('ubox'); b.classList.remove('filled');
+  b.querySelector('.upload-icon-bg').style.display='flex';
+  b.querySelector('.upload-main').style.display='block';
+  b.querySelector('.upload-sub').style.display='block';
+}
+
+// WORKOUT DATA
+const PLAN=[
+  {week:1,theme:'Foundation',days:[
+    {day:1,t:'done',name:'Full Body HIIT',dur:35,grp:'Full body',ex:[{n:'Jump Squats',s:3,r:'15 reps',rest:45},{n:'Push-ups',s:3,r:'12 reps',rest:45},{n:'Mountain Climbers',s:3,r:'30s',rest:30},{n:'Burpees',s:3,r:'10 reps',rest:60}]},
+    {day:2,t:'rest',name:'Rest',dur:0,grp:'Recovery',ex:[]},
+    {day:3,t:'done',name:'Cardio & Core',dur:40,grp:'Core, Cardio',ex:[{n:'High Knees',s:4,r:'45s',rest:30},{n:'Plank Hold',s:3,r:'45s',rest:30},{n:'Bicycle Crunches',s:3,r:'20 reps',rest:30}]},
+    {day:4,t:'done',name:'Active Recovery',dur:20,grp:'Mobility',ex:[]},
+    {day:5,t:'done',name:'Lower Body Burn',dur:40,grp:'Legs, Glutes',ex:[{n:'Goblet Squats',s:4,r:'15 reps',rest:45},{n:'Reverse Lunges',s:3,r:'12 each',rest:45},{n:'Glute Bridges',s:4,r:'20 reps',rest:30}]},
+    {day:6,t:'done',name:'Upper Body',dur:35,grp:'Chest, Arms',ex:[{n:'Dumbbell Press',s:3,r:'12 reps',rest:45},{n:'Tricep Dips',s:3,r:'15 reps',rest:45}]},
+    {day:7,t:'rest',name:'Full Rest',dur:0,grp:'Rest',ex:[]},
+  ]},
+  {week:2,theme:'Intensity Up',days:[
+    {day:8,t:'done',name:'HIIT Circuit',dur:40,grp:'Full body',ex:[{n:'Squat Jumps',s:4,r:'15 reps',rest:30},{n:'Push-up Variations',s:3,r:'12 reps',rest:40}]},
+    {day:9,t:'rest',name:'Rest',dur:0,grp:'Recovery',ex:[]},
+    {day:10,t:'done',name:'Strength Run',dur:50,grp:'Full body',ex:[{n:'5km Jog',s:1,r:'5km',rest:0}]},
+    {day:11,t:'done',name:'Core Intensive',dur:30,grp:'Core, Abs',ex:[{n:'Dead Bug',s:3,r:'12 reps',rest:30},{n:'Russian Twists',s:3,r:'20 reps',rest:30},{n:'Leg Raises',s:3,r:'15 reps',rest:30}]},
+    {day:12,t:'done',name:'Yoga & Stretch',dur:25,grp:'Flexibility',ex:[]},
+    {day:13,t:'today',name:'Lower Body Burn',dur:40,grp:'Legs, Glutes',ex:[{n:'Barbell Squats',s:4,r:'12 reps',rest:60},{n:'Romanian Deadlift',s:3,r:'10 reps',rest:60},{n:'Walking Lunges',s:3,r:'12 each',rest:45},{n:'Leg Press',s:3,r:'15 reps',rest:45}]},
+    {day:14,t:'future',name:'Upper Body',dur:35,grp:'Back, Biceps',ex:[{n:'Pull-ups',s:3,r:'8 reps',rest:60},{n:'Bent-over Rows',s:3,r:'12 reps',rest:45}]},
+  ]},
+  {week:3,theme:'Power Phase',days:[
+    {day:15,t:'future',name:'Full Body Power',dur:45,grp:'Full body',ex:[]},
+    {day:16,t:'rest',name:'Rest',dur:0,grp:'Recovery',ex:[]},
+    {day:17,t:'future',name:'HIIT Cardio',dur:35,grp:'Cardio',ex:[]},
+    {day:18,t:'future',name:'Strength A',dur:45,grp:'Push',ex:[]},
+    {day:19,t:'future',name:'Active Recovery',dur:20,grp:'Mobility',ex:[]},
+    {day:20,t:'future',name:'Strength B',dur:45,grp:'Pull',ex:[]},
+    {day:21,t:'rest',name:'Rest',dur:0,grp:'Rest',ex:[]},
+  ]},
+];
+
+function setChip(el){ document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on')); el.classList.add('on'); buildWorkout(); }
+
+function buildWorkout(){
+  document.getElementById('wk-list').innerHTML=PLAN.map(w=>`
+    <div class="week-hdr"><span class="week-ttl">Week ${w.week}</span><span class="week-sub">${w.theme}</span></div>
+    <div class="week-block">${w.days.map(d=>{
+      const cc = d.t==='done'?'dc-done':d.t==='today'?'dc-today':d.t==='rest'?'dc-rest':'dc-future';
+      const num = d.t==='done'?'✓':d.t==='rest'?'—':d.day;
+      const bc = d.t==='done'?'db-done':d.t==='today'?'db-today':d.t==='rest'?'db-rest':'db-future';
+      const bt = d.t==='done'?'Done':d.t==='today'?'Today':d.t==='rest'?'Rest':'Upcoming';
+      const clk = d.ex.length>0 ? `onclick='openSheet(${JSON.stringify(d)})'` : '';
+      return `<div class="day-row" ${clk}><div class="day-circ ${cc}">${num}</div><div class="day-info"><div class="day-ttl">${d.name}</div><div class="day-mt">${d.dur?d.dur+' min · ':''}${d.grp}</div></div><div class="day-badge ${bc}">${bt}</div></div>`;
+    }).join('')}</div>
+  `).join('');
+}
+
+function openSheet(d){
+  document.getElementById('sh-title').textContent=d.name;
+  document.getElementById('sh-meta').textContent=`Day ${d.day} · ${d.dur} min · ${d.grp}`;
+  document.getElementById('sh-exs').innerHTML=d.ex.map((e,i)=>`
+    <div class="ex-row"><div class="ex-circ">${i+1}</div><div><div class="ex-nm">${e.n}</div><div class="ex-mt">${e.r} · ${e.rest?e.rest+'s rest':'No rest'}</div></div><div class="ex-sets"><div class="ex-snum">${e.s}</div><div class="ex-slbl">sets</div></div></div>
+  `).join('');
+  document.getElementById('overlay').classList.add('open');
+}
+
+function openTodaySheet(){
+  const d=PLAN[1].days.find(d=>d.t==='today');
+  if(d) openSheet(d);
+}
+
+function closeOverlay(e){ if(e.target===document.getElementById('overlay')) document.getElementById('overlay').classList.remove('open'); }
+
+// CHART
+let pChart=null;
+const CD={
+  weight:{v:[80.5,80.1,79.6,79.2,78.8,78.4,78.1],main:'78.1 kg',chg:'↓ 2.4 kg since start'},
+  bf:{v:[22.1,21.8,21.5,21.3,21.1,21.0,20.9],main:'20.9%',chg:'↓ 1.2% since start'}
+};
+
+function swChart(el,t){
+  document.querySelectorAll('.ctab').forEach(c=>c.classList.remove('on')); el.classList.add('on');
+  document.getElementById('c-main').textContent=CD[t].main;
+  document.getElementById('c-chg').textContent=CD[t].chg;
+  drawChart(t);
+}
+
+function drawChart(t){
+  const d=CD[t];
+  if(pChart) pChart.destroy();
+  const ctx=document.getElementById('pchart').getContext('2d');
+  pChart=new Chart(ctx,{type:'line',data:{
+    labels:['Mar 5','Mar 7','Mar 9','Mar 11','Mar 13','Mar 15','Mar 17'],
+    datasets:[{data:d.v,borderColor:'#000',backgroundColor:'rgba(0,0,0,0.05)',fill:true,tension:0.4,pointBackgroundColor:'#000',pointRadius:3,pointHoverRadius:5,borderWidth:2}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}}});
+}
+</script>
+</body>
+</html>
